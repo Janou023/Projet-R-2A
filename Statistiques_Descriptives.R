@@ -13,8 +13,10 @@ donnees <- as.data.frame(donnees)
 
 head(donnees)
 summary(donnees)
+sd(donnees$Score_memoire)
 
 plot(donnees)
+install.packages("PCAmixdata")
 library(PCAmixdata)
 donnees$ID <- NULL 
 donnees$Chronotype <- as.factor(donnees$Chronotype)
@@ -61,12 +63,23 @@ plot(resPCA,choice="ind")
 #l'attention est plutot bien representee et est correlee negativement au stress et a la charge cognitive -> cad que plus de l'un = moins de l'autre
 
 
-#ancien tp (tp2_ozone)
-res0<-lm(maxO3~,data=ozone[,1:11]) #compléter ?
+##### P2 : REGRESSION LINEAIRE MULTIPLE #####
+
+
+res0 <- lm(Score_memoire ~ ., data = donnees)
 summary(res0)
-step (res0)
 
-res1<-lm(formula=maxO3~T12+Ne9+Vx9+maxO3v, data=ozone[,1:11])
-summary(res1) #modèle simplifié
+res_back <- step(res0, direction = "backward")
 
+res_null <- lm(Score_memoire ~ 1, data = donnees)
+res_forw <- step(res_null, scope = formula(res0), direction = "forward")
+
+res_both <- step(res0, direction = "both")
+
+formula(res_back)
+formula(res_forw)
+formula(res_both)
+
+res_bic <- step(res0, direction = "both", k = log(nrow(donnees)))
+formula(res_bic)
 
