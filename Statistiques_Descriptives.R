@@ -105,3 +105,29 @@ formula(res_both)
 res_bic <- step(res0, direction = "both", k = log(nrow(donnees)))
 formula(res_bic)
 
+AIC(res0, res_back, res_forw, res_both, res_bic)
+BIC(res0, res_back, res_forw, res_both, res_bic)
+#modele aic retire 3 variables alors que le bic en retire 4 (on les voit dans formula res_back et formula res_bic)
+#y a 3 avraibles communes qui sont enlevees et c'est fratrie_nombre, cafeine_tasses et reseaux_sociaux_1h. Bic enleve aussi le chronotype (p value a 0.093 -> effet possible mais incertain)
+#pour voir si ça a bien un role faut faire une anova
+
+drop1(res0, test = "F")                      
+add1(res_null, scope = formula(res0), test = "F") #pour montrer ce que j'ai expliqué au dessus -> permet de voir si par rapport a leurs criteres l'aic et le bic selectionnent les variables ou non
+
+res_chrono <- lm(Score_memoire ~ Sommeil_h + Qualite_sommeil + Stress + Attention +
+                   Charge_cognitive + Age + Activite_physique + Motivation + Chronotype,
+                 data = donnees)
+summary(res_chrono)
+#les vesperaux ont en moyenne un point de moins que les matinaux (pour savoir ça en gros R prends les matinaux comme reference et les comparent aux vesperaux
+#dans chronotype 1 (dans les resultats les vesperaux ont -1.25))
+#donc en gros une personne du meme age meme genre etc tout pareil mais qui est vesperale et pas matinale bah elle aura en moyenne -1 point au test score memoire
+#apres l'erreur montre que 300 personnes c'est pas suffisant pour etre sur à 100% parce qu'elle est assez haute (0.78) par rapport a l'effet
+#la pvalue montre ça d'ailleurs : en gros son relsulat de 0.115 montre que la chance d'observer 1 point est assez faible. C'est pas totalement du hasard mais c'est vraiment pas en dessous du seuil (0.05) qui montre que ça a un effet reel
+#du coup on fait ce que bic a dit -> on ecarte le chronotyyyyype
+
+
+res_inter <- lm(Score_memoire ~ (Sommeil_h + Stress + Attention) * Chronotype +
+                  Qualite_sommeil + Charge_cognitive + Age + Activite_physique + Motivation,
+                data = donnees)
+anova(res_chrono, res_inter)
+#ça j'analyse demain
