@@ -15,7 +15,7 @@ donnees <- as.data.frame(donnees)
 y <- "Score_memoire"
 chrono <- as.factor(donnees$Chronotype)
 
-#donnees$ID <- NULL #enlever identifiant du modèle
+donnees$ID <- NULL #enlever identifiant du modèle
 
 # --- Univarié ---
 head(donnees)
