@@ -5,37 +5,59 @@
   #P3 : commenter resultat (lien psycho cog (cf feuille))
 
 
-#importer donnees
+#importer des donnees et préparation
 install.packages("readxl")
 library(readxl)
+
+set.seed(123)
 donnees <- read_excel("donnees-projet-modelisation-stat-2026-2027.xlsx")
 donnees <- as.data.frame(donnees)
+y <- "Score_memoire"
+chrono <- as.factor(donnees$Chronotype)
 
+#donnees$ID <- NULL #enlever identifiant du modèle
+
+# --- Univarié ---
 head(donnees)
 summary(donnees)
 sd(donnees$Score_memoire)
+apply(donnees, 2, sd)
+table(chrono)
 
+par(mfrow = c(3, 5)); for (v in names(donnees)) hist(donnees[[v]], main = v, xlab = "")
+par(mfrow = c(3, 5)); for (v in names(donnees)) boxplot(donnees[[v]], main = v)
+par(mfrow = c(1, 1))
+
+# --- Bivarié ---
+round(cor(donnees), 2)
+round(cor(donnees)[y, ], 2) # corrélations avec le score
+pairs(donnees[, c(y, "Attention", "Stress", "Charge_cognitive",
+                  "Sommeil_h", "Qualite_sommeil")])
+
+# --- Par chronotype ---
+plot(Score_memoire ~ chrono, data = donnees)
+tapply(donnees$Score_memoire, chrono, summary)
+bartlett.test(donnees$Score_memoire, chrono)
+t.test(Score_memoire ~ chrono, data = donnees)
+
+# --- Estimation finale (à adapter selon le modèle de C) ---
+res <- lm(Score_memoire ~ Sommeil_h + Qualite_sommeil + Stress + Attention +
+            Charge_cognitive + Age + Activite_physique + Motivation,
+          data = donnees)
+summary(res) # coefficients, tests de Student, R² ajusté
+confint(res) # intervalles de confiance à 95 %
+
+
+
+#FAIT AVANT
 plot(donnees)
 install.packages("PCAmixdata")
 library(PCAmixdata)
 donnees$ID <- NULL 
-donnees$Chronotype <- as.factor(donnees$Chronotype)
-X <- donnees[, names(donnees) != "Score_memoire"]
-resPCA <- PCAmix(X[, sapply(X, is.numeric)], graph = FALSE)
+#donnees$Chronotype <- as.factor(donnees$Chronotype)
+X <- donnees[, setdiff(names(donnees), c("Score_memoire", "Chronotype"))]
+resPCA <- PCAmix(X, graph = FALSE)
 round(resPCA$eig,digits=2)
-
-#Eigenvalue Proportion Cumulative
-# dim 1        1.59      14.41      14.41
-# dim 2        1.48      13.44      27.85
-# dim 3        1.19      10.81      38.66
-# dim 4        1.15      10.45      49.11
-# dim 5        1.06       9.66      58.77
-# dim 6        0.98       8.93      67.69
-# dim 7        0.91       8.30      76.00
-# dim 8        0.81       7.40      83.40
-# dim 9        0.78       7.11      90.51
-# dim 10       0.61       5.57      96.09
-# dim 11       0.43       3.91     100.00
 
 #Pour déterminer le nombre de composantes à retenir, nous avons appliqué le critère de Kaiser. Ce dernier suggère de ne conserver que les axes dont la valeur propre (Eigenvalue) est supérieure à 1
 #on pourrait donc enlever dim 14,13,12,11,10 ET peut être 9,8,7 
