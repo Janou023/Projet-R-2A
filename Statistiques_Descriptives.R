@@ -110,4 +110,8 @@ res_inter <- lm(Score_memoire ~ (Sommeil_h + Stress + Attention) * Chronotype +
                   Qualite_sommeil + Charge_cognitive + Age + Activite_physique + Motivation,
                 data = donnees)
 anova(res_chrono, res_inter)
-#ça j'analyse demain
+#l'anova teste ça : est-ce que laisser l'effet du sommeil (et du stress, et de l'attention) être différent selon le chronotype améliore le modèle ?
+#elle crée alors deux modeles : un qui dit que l'effet du sommeil/stress/attention est le meme pour tout le monde (M1) et un qui dit que c'est different selon le chronotype (M2)
+#il y a un peu moins d'erreur (RSS) dans le deuxieme modele. Cad qu'il se trompe un peu moins (mais la difference est vraiment minimine)
+#et justement la P value etant a 0.83 > 0.05 montre que l'effet est pas suffisant pour conclure a un reel effet
+#donc le chronotype n'a ni d'effet detectable ni ne modifie l'effet sur les autres variables
