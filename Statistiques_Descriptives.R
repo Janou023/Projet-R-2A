@@ -5,6 +5,9 @@
   #P3 : commenter resultat (lien psycho cog (cf feuille))
 
 
+##### P1 : ANALYSE DESCRIPTIVE DES DONNEES & ACP #####
+
+
 #importer des donnees et préparation
 install.packages("readxl")
 library(readxl)
@@ -13,7 +16,7 @@ set.seed(123)
 donnees <- read_excel("donnees-projet-modelisation-stat-2026-2027.xlsx")
 donnees <- as.data.frame(donnees)
 y <- "Score_memoire"
-chrono <- as.factor(donnees$Chronotype)
+chrono <- as.factor(donnees$Chronotype) # transfo chronotype en qualitatif (pour le prendre en compte)
 
 donnees$ID <- NULL #enlever identifiant du modèle
 
@@ -23,10 +26,11 @@ summary(donnees)
 sd(donnees$Score_memoire)
 apply(donnees, 2, sd)
 table(chrono)
+plot(donnees)
 
 par(mfrow = c(3, 5)); for (v in names(donnees)) hist(donnees[[v]], main = v, xlab = "")
 par(mfrow = c(3, 5)); for (v in names(donnees)) boxplot(donnees[[v]], main = v)
-par(mfrow = c(1, 1))
+par(mfrow = c(1, 1)) #remet l'affichage des graphiques à la normale : un seul graphique par fenêtre
 
 # --- Bivarié ---
 round(cor(donnees), 2)
@@ -47,31 +51,23 @@ res <- lm(Score_memoire ~ Sommeil_h + Qualite_sommeil + Stress + Attention +
 summary(res) # coefficients, tests de Student, R² ajusté
 confint(res) # intervalles de confiance à 95 %
 
-
-
-#FAIT AVANT
-plot(donnees)
+# --- ACP ---
 install.packages("PCAmixdata")
 library(PCAmixdata)
-donnees$ID <- NULL 
-#donnees$Chronotype <- as.factor(donnees$Chronotype)
 X <- donnees[, setdiff(names(donnees), c("Score_memoire", "Chronotype"))]
 resPCA <- PCAmix(X, graph = FALSE)
 round(resPCA$eig,digits=2)
 
+#ANALYSE : 
 #Pour déterminer le nombre de composantes à retenir, nous avons appliqué le critère de Kaiser. Ce dernier suggère de ne conserver que les axes dont la valeur propre (Eigenvalue) est supérieure à 1
-#on pourrait donc enlever dim 14,13,12,11,10 ET peut être 9,8,7 
-
-#NOTE IMPORTANTE : j'ai refit l'ACP pour enlever l'id qui servait a rien et triater score memoire a part et jai transformé chronotype en qualitatif parce que sinon ça le prenait pas en compte snif
-#en consequence on pourrait retenir que les 5  premiers axes -> ils expliquent 58.8% de la variance totale
+#on pourrait donc enlever dim 9,10,11 ET peut être 6,7,8
+#=> on pourrait retenir que les 5  premiers axes -> ils expliquent 58.8% de la variance totale
 #puisque le prmeier axe n'explique que 14.4%, les variables explicatives sont peu corrélées entre elles 
 round(resPCA$quanti$cos2, digits=2)
 
-#jsp pas trop à quoi ça sert, mettre les 2 en lien ?
-
-
 plot(resPCA,choice="cor")
 plot(resPCA,choice="ind")
+
 # RAPPEL
 # Flèche longue, proche du bord du cercle : variable bien représentée.
 # Flèche courte, proche du centre : mal représentée, on n'interprète pas.
@@ -83,6 +79,8 @@ plot(resPCA,choice="ind")
 #ces deux varibales sont a peu pres independantes des variables de stress et de charge congitives qui elle ssont bien representees et correlees entre elles positivement
 #ces deux varibales sont egalement a peu pres independantes a l'attention
 #l'attention est plutot bien representee et est correlee negativement au stress et a la charge cognitive -> cad que plus de l'un = moins de l'autre
+
+
 
 
 ##### P2 : REGRESSION LINEAIRE MULTIPLE #####
