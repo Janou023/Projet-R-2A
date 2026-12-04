@@ -6,7 +6,6 @@
 
 
 #importer des donnees et préparation
-install.packages("readxl")
 library(readxl)
 
 set.seed(123)
@@ -51,8 +50,8 @@ confint(res) # intervalles de confiance à 95 %
 
 #FAIT AVANT
 plot(donnees)
-install.packages("PCAmixdata")
 library(PCAmixdata)
+library(ClustOfVar)
 donnees$ID <- NULL 
 #donnees$Chronotype <- as.factor(donnees$Chronotype)
 X <- donnees[, setdiff(names(donnees), c("Score_memoire", "Chronotype"))]
@@ -72,6 +71,44 @@ round(resPCA$quanti$cos2, digits=2)
 
 plot(resPCA,choice="cor")
 plot(resPCA,choice="ind")
+
+# Eboulis des valeurs propres : le seuil de Kaiser est indique par la ligne rouge.
+barplot(resPCA$eig[, 1], names.arg = seq_len(nrow(resPCA$eig)),
+        xlab = "Dimension", ylab = "Valeur propre",
+        main = "Eboulis des valeurs propres")
+abline(h = 1, col = "red", lty = 2)
+
+# Chronotype est supplementaire : il ne participe pas au calcul des axes.
+# On projette les barycentres des groupes sur le plan des individus.
+scores_ind <- resPCA$ind$coord[, 1:2, drop = FALSE]
+barycentres_chrono <- aggregate(
+  scores_ind,
+  by = list(Chronotype = chrono),
+  FUN = mean
+)
+plot(scores_ind[, 1], scores_ind[, 2],
+     xlab = "Dimension 1", ylab = "Dimension 2",
+     main = "Individus et barycentres par chronotype",
+     pch = 16, col = "grey70")
+points(barycentres_chrono[, 2], barycentres_chrono[, 3],
+       pch = 19, col = c("blue", "orange"), cex = 1.5)
+text(barycentres_chrono[, 2], barycentres_chrono[, 3],
+     labels = barycentres_chrono$Chronotype, pos = 3)
+
+# Clustering des variables : la stabilite aide a choisir le nombre de groupes.
+arbre_variables <- ClustOfVar::hclustvar(X.quanti = X)
+plot(arbre_variables)
+stab_variables <- ClustOfVar::stability(arbre_variables, B = 100, graph = FALSE)
+k_candidats <- 2:(ncol(X) - 1)
+plot(stab_variables, nmax = ncol(X) - 1)
+k_variables <- k_candidats[
+  which.max(stab_variables$meanCR[seq_along(k_candidats)])
+]
+partition_variables <- ClustOfVar::cutreevar(arbre_variables, k = k_variables)
+k_variables
+partition_variables$cluster
+summary(partition_variables)
+
 # RAPPEL
 # Flèche longue, proche du bord du cercle : variable bien représentée.
 # Flèche courte, proche du centre : mal représentée, on n'interprète pas.
@@ -133,5 +170,42 @@ anova(res_chrono, res_inter)
 #l'anova teste ça : est-ce que laisser l'effet du sommeil (et du stress, et de l'attention) être différent selon le chronotype améliore le modèle ?
 #elle crée alors deux modeles : un qui dit que l'effet du sommeil/stress/attention est le meme pour tout le monde (M1) et un qui dit que c'est different selon le chronotype (M2)
 #il y a un peu moins d'erreur (RSS) dans le deuxieme modele. Cad qu'il se trompe un peu moins (mais la difference est vraiment minimine)
-#et justement la P value etant a 0.83 > 0.05 montre que l'effet est pas suffisant pour conclure a un reel effet
-#donc le chronotype n'a ni d'effet detectable ni ne modifie l'effet sur les autres variables
+
+
+
+##### PARTIE B : VALIDATION ET PREDICTION #####
+
+# Modele retenu par la selection BIC (a remplacer si le groupe en valide un autre).
+modele_final <- res_bic
+
+# Graphique residus / valeurs ajustees : rechercher une repartition aleatoire
+# autour de zero et une dispersion a peu pres constante.
+par(mfrow = c(1, 2))
+plot(modele_final$fitted, modele_final$residuals,
+     xlab = "Valeurs ajustees", ylab = "Residus",
+     main = "Residus en fonction des valeurs ajustees")
+abline(h = 0, col = 2)
+hist(modele_final$residuals, main = "Histogramme des residus",
+     xlab = "Residus")
+par(mfrow = c(1, 1))
+
+# Le graphique des residus studentises aide a reperer les observations atypiques.
+residus_studentises <- rstudent(modele_final)
+plot(residus_studentises, ylab = "Residus studentises",
+     ylim = c(-3.5, 3.5))
+abline(h = c(-2, 0, 2), lty = c(2, 1, 2))
+
+# Test de normalite des residus (a interpreter avec le graphique et la taille
+# de l'echantillon).
+shapiro.test(modele_final$residuals)
+
+# Predictions pour les observations du jeu de donnees. L'intervalle de
+# confiance concerne la moyenne estimee ; l'intervalle de prediction concerne
+# une observation individuelle. Aucun resultat n'est exporte dans un fichier.
+predictions_IC <- predict(modele_final, newdata = donnees,
+                          interval = "confidence")
+head(predictions_IC)
+
+previsions_PI <- predict(modele_final, newdata = donnees,
+                         interval = "prediction")
+head(previsions_PI)
